@@ -1,0 +1,40 @@
+{
+  "inicio": "2026-11-25",
+  "ultima_fecha": "2026-11-25",
+  "carteras": {
+    "comprar_y_mantener": {
+      "efectivo": 0.0,
+      "acciones": 0.27905678805636946,
+      "operaciones": 1
+    },
+    "tendencia": {
+      "efectivo": 200.0,
+      "acciones": 0.0,
+      "operaciones": 0
+    },
+    "cruce_dorado": {
+      "efectivo": 0.0,
+      "acciones": 0.27905678805636946,
+      "operaciones": 1
+    },
+    "comprar_caidas": {
+      "efectivo": 200.0,
+      "acciones": 0.0,
+      "operaciones": 0
+    }
+  },
+  "operaciones": [
+    {
+      "fecha": "2026-11-25",
+      "estrategia": "comprar_y_mantener",
+      "accion": "COMPRA",
+      "precio": 716.7
+    },
+    {
+      "fecha": "2026-11-25",
+      "estrategia": "cruce_dorado",
+      "accion": "COMPRA",
+      "precio": 716.7
+    }
+  ]
+}
