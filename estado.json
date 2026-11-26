@@ -21,6 +21,11 @@
       "efectivo": 200.0,
       "acciones": 0.0,
       "operaciones": 0
+    },
+    "rapida": {
+      "efectivo": 200.0,
+      "acciones": 0.0,
+      "operaciones": 0
     }
   },
   "operaciones": [
@@ -36,5 +41,22 @@
       "accion": "COMPRA",
       "precio": 716.7
     }
-  ]
+  ],
+  "ultimo_ind": {
+    "precio": 716.7,
+    "sma5": 712.6899999999999,
+    "sma50": 757.8510000000001,
+    "sma200": 730.7680499999999,
+    "rsi2": 49.473863494026865
+  },
+  "ultima_cuenta": {
+    "resumen": {
+      "valor": 200.0,
+      "efectivo": 200.0,
+      "spy_valor": 0.0,
+      "spy_acciones": 0.0
+    },
+    "ordenes": [],
+    "mensaje": "Solo lectura: ninguna estrategia envía órdenes todavía."
+  }
 }
