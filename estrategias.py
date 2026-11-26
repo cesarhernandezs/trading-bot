@@ -13,7 +13,13 @@ ESTRATEGIAS = {
     "tendencia": "Tendencia (precio > SMA200)",
     "cruce_dorado": "Cruce dorado (SMA50 > SMA200)",
     "comprar_caidas": "Comprar caídas (RSI-2)",
+    "rapida": "⚡ Rápida (rompimiento de apertura)",
 }
+
+# ---- Reglas de la estrategia rápida (revisa SPY cada 15 minutos durante el día)
+MINUTOS_RANGO = 30        # el "rango de apertura" son los primeros 30 minutos
+ULTIMA_ENTRADA = 30       # no compra si faltan 30 minutos o menos para el cierre
+SALIDA_ANTES_CIERRE = 15  # vende todo 15 minutos antes del cierre
 
 
 # ---------------------------------------------------------------- indicadores
@@ -74,7 +80,30 @@ def quiere_estar_dentro(clave, ind, dentro_ahora):
             return not (ind["precio"] > ind["sma5"])
         # Entrada: RSI-2 menor que 10 y precio sobre el promedio de 200 días.
         return ind["rsi2"] < 10 and ind["precio"] > ind["sma200"]
+    if clave == "rapida":
+        # Es de un solo día: después del cierre nunca se queda con SPY.
+        return False
     raise ValueError("Estrategia desconocida: %s" % clave)
+
+
+def decidir_rapida(dentro, entro_hoy, precio, alto, bajo, minutos_para_cierre):
+    """
+    Rompimiento de apertura, revisado cada 15 minutos.
+    - Compra si SPY sube por encima del máximo de los primeros 30 minutos
+      (una sola compra por día, y nunca en la última media hora).
+    - Vende si SPY cae por debajo del mínimo de esos 30 minutos,
+      o 15 minutos antes del cierre. Nunca duerme con SPY.
+    Devuelve True si quiere tener SPY en este momento.
+    """
+    if dentro:
+        if minutos_para_cierre <= SALIDA_ANTES_CIERRE:
+            return False
+        if precio < bajo:
+            return False
+        return True
+    if entro_hoy or minutos_para_cierre <= ULTIMA_ENTRADA:
+        return False
+    return precio > alto
 
 
 # ---------------------------------------------------------------- cartera virtual

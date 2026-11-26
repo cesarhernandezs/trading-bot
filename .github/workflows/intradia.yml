@@ -1,0 +1,51 @@
+name: Rápida cada 15 minutos
+
+on:
+  schedule:
+    # Lunes a viernes a los :07, :22, :37 y :52 de 13:00 a 20:59 UTC.
+    # Cubre la bolsa abierta en invierno y en verano; fuera de horario el bot no hace nada.
+    - cron: "7,22,37,52 13-20 * * 1-5"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bot            # nunca corre al mismo tiempo que el bot diario
+  cancel-in-progress: false
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Pruebas (si fallan, no corre)
+        run: python prueba.py > /dev/null && echo "Pruebas OK"
+
+      - name: Revisión rápida
+        env:
+          ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+          ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
+        run: python bot.py rapida
+
+      - name: Guardar resultados en el repositorio
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in estado.json RESULTADOS.md; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
+          if git diff --cached --quiet; then
+            echo "Sin cambios que guardar."
+          else
+            git commit -m "Rápida $(TZ=America/New_York date +'%F %H:%M')"
+            git pull --rebase
+            git push
+          fi

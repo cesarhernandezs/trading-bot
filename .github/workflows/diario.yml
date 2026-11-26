@@ -10,7 +10,7 @@ permissions:
   contents: write          # para guardar RESULTADOS.md en el repositorio
 
 concurrency:
-  group: bot-diario
+  group: bot            # nunca corre al mismo tiempo que la rápida
   cancel-in-progress: false
 
 jobs:
@@ -45,5 +45,6 @@ jobs:
             echo "Sin cambios que guardar."
           else
             git commit -m "Resultados $(date -u +%F)"
+            git pull --rebase
             git push
           fi

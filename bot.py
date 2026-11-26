@@ -169,6 +169,41 @@ def resumen_cuenta(cuenta, posiciones):
     }
 
 
+def iso_utc(momento):
+    return momento.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def sesion_de_hoy():
+    """(fecha, apertura, cierre) de hoy si hay bolsa; None si es feriado o fin de semana."""
+    hoy = ahora().date()
+    q = urllib.parse.urlencode({"start": hoy.isoformat(), "end": hoy.isoformat()})
+    for dia in pedir("GET", URL_PRACTICA + "/v2/calendar?" + q) or []:
+        if dia["date"] == hoy.isoformat():
+            def hora(txt):
+                h, m = (int(x) for x in txt.split(":")[:2])
+                return datetime(hoy.year, hoy.month, hoy.day, h, m, tzinfo=ET)
+            return dia["date"], hora(dia["open"]), hora(dia["close"])
+    return None
+
+
+def rango_apertura(apertura):
+    """Máximo y mínimo de SPY en los primeros 30 minutos (datos en vivo de IEX)."""
+    fin = apertura + timedelta(minutes=E.MINUTOS_RANGO)
+    q = urllib.parse.urlencode({"timeframe": "5Min", "start": iso_utc(apertura), "end": iso_utc(fin),
+                                "feed": "iex", "limit": 100})
+    r = pedir("GET", "%s/v2/stocks/%s/bars?%s" % (URL_DATOS, SIMBOLO, q))
+    barras = [b for b in (r.get("bars") or [])
+              if datetime.fromisoformat(b["t"].replace("Z", "+00:00")) < fin]
+    if not barras:
+        raise RuntimeError("No hay datos de la primera media hora de hoy.")
+    return max(float(b["h"]) for b in barras), min(float(b["l"]) for b in barras)
+
+
+def precio_actual():
+    r = pedir("GET", "%s/v2/stocks/%s/trades/latest?feed=iex" % (URL_DATOS, SIMBOLO))
+    return float(r["trade"]["p"])
+
+
 def leer_cuenta():
     cuenta, posiciones = cuenta_y_posiciones()
     return {"resumen": resumen_cuenta(cuenta, posiciones), "ordenes": []}
@@ -230,8 +265,11 @@ def escribir_resultados(estado, ind, fecha, real, cuenta, avisos):
     L.append("")
     L.append("**Cierre del %s** · SPY %s" % (fecha, dinero(precio)))
     L.append("")
-    L.append("_Solo práctica (paper trading). Cada estrategia empezó con $200 virtuales el %s._" % estado["inicio"])
+    L.append("_Solo práctica (paper trading). Cada estrategia empezó con $200 virtuales el %s; "
+             "la rápida, %s._" % (estado["inicio"], ("el " + estado["inicio_rapida"]) if estado.get("inicio_rapida")
+                                   else "el próximo día de bolsa"))
     L.append("")
+    dia = estado.get("rapida_dia") or {}
     for a in avisos:
         L.append("> ⚠️ %s" % a)
         L.append("")
@@ -239,7 +277,9 @@ def escribir_resultados(estado, ind, fecha, real, cuenta, avisos):
     L.append("|---|---|---:|---:|")
     for clave, nombre in E.ESTRATEGIAS.items():
         c = estado["carteras"][clave]
-        v = E.valor(c, precio)
+        # La rápida, si está dentro durante el día, se valora con el último precio en vivo.
+        p = dia.get("ultimo_precio", precio) if (clave == "rapida" and c["acciones"] > 0) else precio
+        v = E.valor(c, p)
         marca = "⭐ " if clave == real else ""
         ahora_txt = "Dentro" if c["acciones"] > 0 else "Fuera"
         L.append("| %s%s | %s | %s | %s |" % (marca, nombre, ahora_txt, dinero(v),
@@ -247,6 +287,20 @@ def escribir_resultados(estado, ind, fecha, real, cuenta, avisos):
     L.append("")
     L.append("⭐ = la que envía órdenes de práctica a Alpaca." if real
              else "Ninguna estrategia envía órdenes todavía (se elige en `config.json`).")
+    L.append("")
+    L.append("## ⚡ Rápida: revisión durante el día")
+    L.append("")
+    if dia:
+        rapida_dentro = estado["carteras"]["rapida"]["acciones"] > 0
+        L.append("- Día: %s · rango de los primeros 30 min: **%s a %s**" % (
+            dia["fecha"], dinero(dia["bajo"]), dinero(dia["alto"])))
+        L.append("- Regla: compra si SPY pasa de %s; vende si baja de %s o 15 min antes del cierre." % (
+            dinero(dia["alto"]), dinero(dia["bajo"])))
+        if dia.get("ultima_hora"):
+            L.append("- Última revisión: %s (Nueva York) · SPY %s · **%s**" % (
+                dia["ultima_hora"], dinero(dia["ultimo_precio"]), "Dentro" if rapida_dentro else "Fuera"))
+    else:
+        L.append("Empieza el próximo día de bolsa: revisa SPY cada 15 minutos mientras la bolsa está abierta.")
     L.append("")
     L.append("## Cuenta de práctica Alpaca (Bot 200)")
     L.append("")
@@ -289,15 +343,22 @@ def escribir_resultados(estado, ind, fecha, real, cuenta, avisos):
 
 def agregar_historial(estado, ind, fecha, cuenta):
     ruta = CARPETA / "historial.csv"
-    nuevo = not ruta.exists()
-    with open(ruta, "a", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
-        if nuevo:
-            w.writerow(["fecha", "spy"] + list(E.ESTRATEGIAS) + ["cuenta_alpaca"])
-        r = (cuenta or {}).get("resumen")
-        w.writerow([fecha, "%.2f" % ind["precio"]]
-                   + ["%.2f" % E.valor(estado["carteras"][k], ind["precio"]) for k in E.ESTRATEGIAS]
-                   + ["%.2f" % r["valor"] if r else ""])
+    encabezado = ["fecha", "spy"] + list(E.ESTRATEGIAS) + ["cuenta_alpaca"]
+    filas = []
+    if ruta.exists():
+        with open(ruta, newline="", encoding="utf-8") as f:
+            filas = list(csv.reader(f))
+    if not filas:
+        filas = [encabezado]
+    elif filas[0] != encabezado:  # se agregó una estrategia: se acomodan las columnas
+        viejo = filas[0]
+        filas = [encabezado] + [[dict(zip(viejo, fila)).get(c, "") for c in encabezado] for fila in filas[1:]]
+    r = (cuenta or {}).get("resumen")
+    filas.append([fecha, "%.2f" % ind["precio"]]
+                 + ["%.2f" % E.valor(estado["carteras"][k], ind["precio"]) for k in E.ESTRATEGIAS]
+                 + ["%.2f" % r["valor"] if r else ""])
+    with open(ruta, "w", newline="", encoding="utf-8") as f:
+        csv.writer(f).writerows(filas)
 
 
 # ---------------------------------------------------------------- programa principal
@@ -308,6 +369,10 @@ def main():
     real = config.get("estrategia_real") or None
     if real is not None and real not in E.ESTRATEGIAS:
         avisos.append("config.json: la estrategia '%s' no existe. No se envían órdenes." % real)
+        real = None
+    if real == "rapida":
+        avisos.append("La rápida es solo virtual: comprar y vender el mismo día puede bloquear la cuenta "
+                      "por la regla de day trading (PDT). No se envían órdenes.")
         real = None
 
     estado = leer_json(CARPETA / "estado.json", None) or estado_nuevo()
@@ -349,6 +414,8 @@ def main():
         hubo_error = True
         cuenta = {"mensaje": "⚠️ Error con la cuenta de Alpaca: %s" % e}
 
+    estado["ultimo_ind"] = ind          # lo usa la revisión rápida para reescribir RESULTADOS.md
+    estado["ultima_cuenta"] = cuenta
     guardar_json(CARPETA / "estado.json", estado)
     if nuevo_dia:
         agregar_historial(estado, ind, fecha, cuenta)
@@ -357,5 +424,57 @@ def main():
         sys.exit(1)  # GitHub avisa por correo/app que algo falló
 
 
+def main_rapida():
+    """Revisión de cada 15 minutos durante el día. Solo mueve la cartera virtual rápida; nunca envía órdenes."""
+    sesion = sesion_de_hoy()
+    if not sesion:
+        print("Hoy no hay bolsa.")
+        return
+    hoy, apertura, cierre = sesion
+    momento = ahora()
+    if momento < apertura + timedelta(minutes=E.MINUTOS_RANGO):
+        print("Todavía no termina la primera media hora de bolsa.")
+        return
+    estado = leer_json(CARPETA / "estado.json", None)
+    if not estado or not estado.get("ultimo_ind"):
+        print("Falta la corrida diaria de después del cierre; espero a que corra.")
+        return
+    estado["carteras"].setdefault("rapida", E.cartera_nueva())
+    cartera = estado["carteras"]["rapida"]
+
+    dia = estado.get("rapida_dia") or {}
+    if dia.get("fecha") != hoy:
+        alto, bajo = rango_apertura(apertura)
+        dia = {"fecha": hoy, "alto": round(alto, 2), "bajo": round(bajo, 2), "entro": False}
+        if not estado.get("inicio_rapida"):
+            estado["inicio_rapida"] = hoy
+
+    precio = precio_actual()
+    minutos = (cierre - momento).total_seconds() / 60
+    quiere = E.decidir_rapida(cartera["acciones"] > 0, dia["entro"], precio, dia["alto"], dia["bajo"], minutos)
+    accion = E.aplicar(cartera, quiere, precio)
+    if accion:
+        if accion == "COMPRA":
+            dia["entro"] = True
+        estado["operaciones"].append({"fecha": "%s %s" % (hoy, momento.strftime("%H:%M")), "estrategia": "rapida",
+                                      "accion": accion, "precio": round(precio, 2)})
+        estado["operaciones"] = estado["operaciones"][-300:]
+    dia["ultimo_precio"] = round(precio, 2)
+    dia["ultima_hora"] = momento.strftime("%H:%M")
+    estado["rapida_dia"] = dia
+    guardar_json(CARPETA / "estado.json", estado)
+
+    real = leer_json(CARPETA / "config.json", {}).get("estrategia_real") or None
+    escribir_resultados(estado, estado["ultimo_ind"], estado["ultima_fecha"],
+                        real if real in E.ESTRATEGIAS and real != "rapida" else None,
+                        estado.get("ultima_cuenta"), [])
+    print("%s · SPY %.2f · rango %.2f-%.2f · %s%s" % (
+        dia["ultima_hora"], precio, dia["bajo"], dia["alto"],
+        "Dentro" if cartera["acciones"] > 0 else "Fuera", (" · " + accion) if accion else ""))
+
+
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 1 and sys.argv[1] == "rapida":
+        main_rapida()
+    else:
+        main()

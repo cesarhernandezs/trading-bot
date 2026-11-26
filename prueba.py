@@ -99,6 +99,12 @@ class AlpacaFalso:
         ruta = url.split("?")[0]
         if ruta.endswith("/v2/calendar"):
             return [{"date": d.isoformat(), "open": "09:30", "close": "16:00"} for d in self.dias[-8:]]
+        if "/trades/latest" in ruta:
+            return {"trade": {"p": self.vivo}}
+        if "/bars" in ruta and "timeframe=5Min" in url:  # 9:30, 9:55 y 10:00 (esta última no cuenta)
+            return {"bars": [{"t": "2026-11-25T14:30:00Z", "h": 500, "l": 497},
+                             {"t": "2026-11-25T14:55:00Z", "h": 501, "l": 495},
+                             {"t": "2026-11-25T15:00:00Z", "h": 600, "l": 400}]}
         if "/bars" in ruta:
             return {"bars": [{"t": "%sT05:00:00Z" % d.isoformat(), "c": p} for d, p in zip(self.dias, self.precios)],
                     "next_page_token": None}
@@ -181,6 +187,59 @@ try:
     revisar(False, "Antes del cierre no usa la barra del día en curso")
 except RuntimeError as e:
     revisar("esperaba 2026-11-24" in str(e), "Antes del cierre espera el día anterior (no inventa datos)")
+
+# ---------------------------------------------------------------- 6. estrategia rápida
+print("6. Estrategia rápida (cada 15 minutos)")
+revisar(E.decidir_rapida(False, False, 502, 501, 495, 300), "Rápida: rompe el máximo -> compra")
+revisar(not E.decidir_rapida(False, False, 500, 501, 495, 300), "Rápida: dentro del rango -> espera")
+revisar(not E.decidir_rapida(False, True, 502, 501, 495, 300), "Rápida: ya compró hoy -> no repite")
+revisar(not E.decidir_rapida(False, False, 502, 501, 495, 25), "Rápida: última media hora -> no compra")
+revisar(not E.decidir_rapida(True, True, 494, 501, 495, 300), "Rápida: cae bajo el mínimo -> vende")
+revisar(not E.decidir_rapida(True, True, 510, 501, 495, 10), "Rápida: 15 min antes del cierre -> vende")
+revisar(E.decidir_rapida(True, True, 498, 501, 495, 300), "Rápida: dentro y en rango -> sigue")
+
+falso = AlpacaFalso(subida, ultimo)
+carpeta, err = correr_bot(falso, {"estrategia_real": None}, despues_cierre)  # corrida diaria previa
+
+
+def revision(hora_txt, precio):
+    h, m = (int(x) for x in hora_txt.split(":"))
+    falso.vivo = precio
+    bot.ahora = lambda: datetime(2026, 11, 25, h, m, tzinfo=bot.ET)
+    bot.main_rapida()
+    return bot.leer_json(carpeta / "estado.json", {})
+
+
+est = revision("09:45", 999)
+revisar("rapida_dia" not in est, "Antes de las 10:00 no hace nada")
+est = revision("10:07", 500)
+revisar(est["rapida_dia"]["alto"] == 501 and est["rapida_dia"]["bajo"] == 495,
+        "Calcula el rango solo con los primeros 30 minutos")
+revisar(est["carteras"]["rapida"]["acciones"] == 0, "En rango: no compra")
+est = revision("10:22", 502)
+revisar(est["carteras"]["rapida"]["acciones"] > 0, "Rompe el máximo: compra virtual")
+est = revision("11:07", 494)
+revisar(est["carteras"]["rapida"]["acciones"] == 0, "Cae bajo el mínimo: vende virtual")
+est = revision("11:22", 503)
+revisar(est["carteras"]["rapida"]["acciones"] == 0, "No vuelve a comprar el mismo día")
+revisar(abs(est["carteras"]["rapida"]["efectivo"] - 200 * 494 / 502) < 1e-6, "Las cuentas de la rápida cuadran")
+revisar(falso.ordenes == [], "La rápida nunca envía órdenes a Alpaca")
+revisar("Rápida: revisión durante el día" in (carpeta / "RESULTADOS.md").read_text(encoding="utf-8"),
+        "RESULTADOS.md muestra la rápida")
+
+falso = AlpacaFalso(subida, ultimo)
+carpeta, err = correr_bot(falso, {"estrategia_real": "rapida"}, despues_cierre)
+revisar(falso.ordenes == [] and "solo virtual" in (carpeta / "RESULTADOS.md").read_text(encoding="utf-8"),
+        "Si alguien elige la rápida en config.json, no envía órdenes y avisa")
+
+carpeta = Path(tempfile.mkdtemp())
+(carpeta / "historial.csv").write_text("fecha,spy,comprar_y_mantener,tendencia,cruce_dorado,comprar_caidas,cuenta_alpaca\n"
+                                       "2026-11-25,716.70,200.00,200.00,200.00,200.00,200.00\n", encoding="utf-8")
+bot.CARPETA = carpeta
+bot.agregar_historial(bot.estado_nuevo(), {"precio": 700.0}, "2026-11-27", None)
+lineas = (carpeta / "historial.csv").read_text(encoding="utf-8").splitlines()
+revisar(lineas[0].endswith("comprar_caidas,rapida,cuenta_alpaca") and lineas[1].endswith("200.00,,200.00")
+        and len(lineas) == 3, "historial.csv agrega la columna nueva sin perder lo anterior")
 
 # 5f. Una dirección que no sea de práctica se bloquea
 bot_pedir_real = __import__("importlib").reload(bot).pedir
