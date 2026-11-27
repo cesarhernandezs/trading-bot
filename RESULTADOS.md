@@ -38,4 +38,4 @@ Empieza el próximo día de bolsa: revisa SPY cada 15 minutos mientras la bolsa 
 | 2026-11-25 | Cruce dorado (SMA50 > SMA200) | COMPRA | $716.70 |
 | 2026-11-25 | Comprar y mantener | COMPRA | $716.70 |
 
-_Actualizado: 2026-11-26 15:39 (hora de Nueva York)._
+_Actualizado: 2026-11-26 23:26 (hora de Nueva York)._
