@@ -58,5 +58,14 @@
     },
     "ordenes": [],
     "mensaje": "Solo lectura: ninguna estrategia envía órdenes todavía."
+  },
+  "inicio_rapida": "2026-11-27",
+  "rapida_dia": {
+    "fecha": "2026-11-27",
+    "alto": 726.05,
+    "bajo": 720.03,
+    "entro": false,
+    "ultimo_precio": 720.61,
+    "ultima_hora": "10:04"
   }
 }
