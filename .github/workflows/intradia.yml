@@ -1,10 +1,11 @@
-name: Rápida cada 15 minutos
+name: Rápida en vivo
 
 on:
   schedule:
-    # Lunes a viernes a los :07, :22, :37 y :52 de 13:00 a 20:59 UTC.
-    # Cubre la bolsa abierta en invierno y en verano; fuera de horario el bot no hace nada.
-    - cron: "7,22,37,52 13-20 * * 1-5"
+    # Varios "despertadores" por si GitHub se salta alguno. El primero que suene
+    # deja a la Rápida despierta toda la sesión; los demás esperan en fila y,
+    # si llegan con la bolsa cerrada, terminan en segundos.
+    - cron: "3,23,43 13-20 * * 1-5"
   workflow_dispatch: {}
 
 permissions:
@@ -15,9 +16,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  revisar:
+  vigilar:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 360   # máximo que permite GitHub
     steps:
       - uses: actions/checkout@v5
 
@@ -28,24 +29,35 @@ jobs:
       - name: Pruebas (si fallan, no corre)
         run: python prueba.py > /dev/null && echo "Pruebas OK"
 
-      - name: Revisión rápida
+      - name: Vigilar SPY cada 5 minutos mientras la bolsa está abierta
         env:
           ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
           ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
-        run: python bot.py rapida
-
-      - name: Guardar resultados en el repositorio
-        if: always()
         run: |
+          set +e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in estado.json RESULTADOS.md; do
-            if [ -f "$f" ]; then git add "$f"; fi
+          guardar() {
+            git add estado.json RESULTADOS.md
+            if ! git diff --cached --quiet; then
+              git commit -q -m "Rápida $(TZ=America/New_York date +'%F %H:%M')"
+              git pull -q --rebase && git push -q
+            fi
+          }
+          inicio=$(date +%s); vuelta=0; errores=0
+          # Para antes de las 6 horas que permite GitHub; si falta sesión, sigue el siguiente despertador.
+          while [ $(( $(date +%s) - inicio )) -lt 20700 ]; do
+            python bot.py rapida; codigo=$?
+            case $codigo in
+              10) guardar; echo "Terminó por hoy."; exit 0 ;;
+              11) ;;                                   # todavía no empieza
+              12) guardar; errores=0 ;;                # compró o vendió: se guarda al instante
+              0)  errores=0; vuelta=$((vuelta + 1))
+                  if [ $((vuelta % 3)) -eq 0 ]; then guardar; fi ;;   # guarda cada 15 minutos
+              *)  errores=$((errores + 1)); echo "Error número $errores"
+                  if [ $errores -ge 6 ]; then guardar; exit 1; fi ;;
+            esac
+            sleep 300
           done
-          if git diff --cached --quiet; then
-            echo "Sin cambios que guardar."
-          else
-            git commit -m "Rápida $(TZ=America/New_York date +'%F %H:%M')"
-            git pull --rebase
-            git push
-          fi
+          guardar
+          echo "Se acabó el tiempo máximo de este turno; el siguiente despertador sigue."

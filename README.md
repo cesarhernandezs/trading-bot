@@ -2,7 +2,7 @@
 
 Bot de **paper trading** (solo práctica, nunca dinero real) con la cuenta de Alpaca "Bot 200".
 Corre solo con GitHub Actions: las 4 estrategias lentas una vez al día después del cierre, y la rápida
-cada 15 minutos mientras la bolsa está abierta.
+cada 5 minutos mientras la bolsa está abierta.
 
 **Resultados del día:** [RESULTADOS.md](RESULTADOS.md) (se ve bien en la app de GitHub del iPhone).
 
@@ -14,7 +14,7 @@ cada 15 minutos mientras la bolsa está abierta.
 | `tendencia` | Tiene SPY mientras el cierre esté sobre el promedio de 200 días. |
 | `cruce_dorado` | Tiene SPY mientras el promedio de 50 días esté sobre el de 200. |
 | `comprar_caidas` | Compra si RSI-2 < 10 y el cierre está sobre el promedio de 200 días; vende cuando cierra sobre el promedio de 5 días. |
-| `rapida` | ⚡ Revisa SPY cada 15 minutos con la bolsa abierta. Compra si pasa del máximo de los primeros 30 minutos; vende si baja del mínimo de esos 30 minutos o 15 minutos antes del cierre. Una compra por día y nunca duerme con SPY. **Solo virtual.** |
+| `rapida` | ⚡ Revisa SPY cada 5 minutos con la bolsa abierta. Compra si pasa del máximo de los primeros 30 minutos; vende si baja del mínimo de esos 30 minutos o 15 minutos antes del cierre. Una compra por día y nunca duerme con SPY. **Solo virtual.** |
 
 Las carteras virtuales compran y venden al precio de cierre. La cuenta de Alpaca, si se activa,
 recibe la orden al día siguiente en la apertura, así que su resultado será un poco distinto.

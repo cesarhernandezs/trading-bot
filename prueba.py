@@ -206,24 +206,29 @@ def revision(hora_txt, precio):
     h, m = (int(x) for x in hora_txt.split(":"))
     falso.vivo = precio
     bot.ahora = lambda: datetime(2026, 11, 25, h, m, tzinfo=bot.ET)
-    bot.main_rapida()
+    codigos.append(bot.main_rapida())
     return bot.leer_json(carpeta / "estado.json", {})
 
 
+codigos = []
+
+
 est = revision("09:45", 999)
-revisar("rapida_dia" not in est, "Antes de las 10:00 no hace nada")
+revisar("rapida_dia" not in est and codigos[-1] == bot.ESPERANDO, "Antes de las 10:00 espera sin hacer nada")
 est = revision("10:07", 500)
 revisar(est["rapida_dia"]["alto"] == 501 and est["rapida_dia"]["bajo"] == 495,
         "Calcula el rango solo con los primeros 30 minutos")
 revisar(est["carteras"]["rapida"]["acciones"] == 0, "En rango: no compra")
 est = revision("10:22", 502)
-revisar(est["carteras"]["rapida"]["acciones"] > 0, "Rompe el máximo: compra virtual")
+revisar(est["carteras"]["rapida"]["acciones"] > 0 and codigos[-1] == bot.OPERO, "Rompe el máximo: compra virtual")
 est = revision("11:07", 494)
 revisar(est["carteras"]["rapida"]["acciones"] == 0, "Cae bajo el mínimo: vende virtual")
 est = revision("11:22", 503)
 revisar(est["carteras"]["rapida"]["acciones"] == 0, "No vuelve a comprar el mismo día")
 revisar(abs(est["carteras"]["rapida"]["efectivo"] - 200 * 494 / 502) < 1e-6, "Las cuentas de la rápida cuadran")
 revisar(falso.ordenes == [], "La rápida nunca envía órdenes a Alpaca")
+est = revision("16:05", 503)
+revisar(codigos[-1] == bot.TERMINO_HOY, "Después del cierre avisa que terminó por hoy")
 revisar("Rápida: revisión durante el día" in (carpeta / "RESULTADOS.md").read_text(encoding="utf-8"),
         "RESULTADOS.md muestra la rápida")
 
@@ -240,6 +245,19 @@ bot.agregar_historial(bot.estado_nuevo(), {"precio": 700.0}, "2026-11-27", None)
 lineas = (carpeta / "historial.csv").read_text(encoding="utf-8").splitlines()
 revisar(lineas[0].endswith("comprar_caidas,rapida,cuenta_alpaca") and lineas[1].endswith("200.00,,200.00")
         and len(lineas) == 3, "historial.csv agrega la columna nueva sin perder lo anterior")
+
+# 7. Si GitHub se salta días, la corrida diaria los recupera
+print("7. Recuperar días saltados")
+falso = AlpacaFalso(subida, ultimo)
+carpeta = Path(tempfile.mkdtemp())
+bot.guardar_json(carpeta / "estado.json", dict(bot.estado_nuevo(), inicio="2026-11-20", ultima_fecha="2026-11-20"))
+bot.CARPETA, bot.pedir, bot.ahora = carpeta, falso, lambda: despues_cierre
+bot.main()
+est = bot.leer_json(carpeta / "estado.json", {})
+filas = (carpeta / "historial.csv").read_text(encoding="utf-8").splitlines()
+revisar(est["ultima_fecha"] == "2026-11-25" and [f.split(",")[0] for f in filas[1:]] == ["2026-11-23", "2026-11-24", "2026-11-25"],
+        "Se saltaron 3 días: los procesa en orden (23, 24 y 25 nov)")
+revisar("recuperé 3 días" in (carpeta / "RESULTADOS.md").read_text(encoding="utf-8"), "Avisa en RESULTADOS.md que recuperó días")
 
 # 5f. Una dirección que no sea de práctica se bloquea
 bot_pedir_real = __import__("importlib").reload(bot).pedir

@@ -258,7 +258,7 @@ def estado_nuevo():
             "operaciones": []}
 
 
-def escribir_resultados(estado, ind, fecha, real, cuenta, avisos):
+def escribir_resultados(estado, ind, fecha, real, cuenta, avisos, resumen_github=True):
     precio = ind["precio"]
     L = []
     L.append("# 📈 Bot de práctica · SPY")
@@ -300,7 +300,7 @@ def escribir_resultados(estado, ind, fecha, real, cuenta, avisos):
             L.append("- Última revisión: %s (Nueva York) · SPY %s · **%s**" % (
                 dia["ultima_hora"], dinero(dia["ultimo_precio"]), "Dentro" if rapida_dentro else "Fuera"))
     else:
-        L.append("Empieza el próximo día de bolsa: revisa SPY cada 15 minutos mientras la bolsa está abierta.")
+        L.append("Empieza el próximo día de bolsa: revisa SPY cada 5 minutos mientras la bolsa está abierta.")
     L.append("")
     L.append("## Cuenta de práctica Alpaca (Bot 200)")
     L.append("")
@@ -335,7 +335,7 @@ def escribir_resultados(estado, ind, fecha, real, cuenta, avisos):
     texto = "\n".join(L) + "\n"
     (CARPETA / "RESULTADOS.md").write_text(texto, encoding="utf-8")
     resumen_gh = os.environ.get("GITHUB_STEP_SUMMARY")
-    if resumen_gh:
+    if resumen_gh and resumen_github:
         with open(resumen_gh, "a", encoding="utf-8") as f:
             f.write(texto)
     return texto
@@ -384,23 +384,33 @@ def main():
     if not barras or barras[-1][0] != fecha:
         raise RuntimeError("Faltan datos: la última barra es %s y esperaba %s. No cambio nada."
                            % (barras[-1][0] if barras else "ninguna", fecha))
-    ind = E.indicadores([c for _, c in barras])
+    fechas = [f for f, _ in barras]
+    cierres = [c for _, c in barras]
+    ind = E.indicadores(cierres)
 
-    nuevo_dia = estado.get("ultima_fecha") != fecha
-    if nuevo_dia:
+    # Días por procesar: normalmente uno. Si GitHub se saltó corridas, recupera los que faltan (hasta 15).
+    ultima = estado.get("ultima_fecha")
+    pendientes = [i for i, f in enumerate(fechas) if f > ultima][-15:] if ultima else [len(fechas) - 1]
+    dias_nuevos = []
+    for i in pendientes:
+        f = fechas[i]
+        ind_dia = E.indicadores(cierres[:i + 1])
         if not estado.get("inicio"):
-            estado["inicio"] = fecha
+            estado["inicio"] = f
         for clave in E.ESTRATEGIAS:
             cartera = estado["carteras"][clave]
-            quiere = E.quiere_estar_dentro(clave, ind, cartera["acciones"] > 0)
-            accion = E.aplicar(cartera, quiere, ind["precio"])
+            quiere = E.quiere_estar_dentro(clave, ind_dia, cartera["acciones"] > 0)
+            accion = E.aplicar(cartera, quiere, ind_dia["precio"])
             if accion:
-                estado["operaciones"].append({"fecha": fecha, "estrategia": clave,
-                                              "accion": accion, "precio": round(ind["precio"], 2)})
-        estado["operaciones"] = estado["operaciones"][-300:]
-        estado["ultima_fecha"] = fecha
-        print("Día %s procesado. SPY %.2f" % (fecha, ind["precio"]))
-    else:
+                estado["operaciones"].append({"fecha": f, "estrategia": clave,
+                                              "accion": accion, "precio": round(ind_dia["precio"], 2)})
+        estado["ultima_fecha"] = f
+        dias_nuevos.append((f, ind_dia, json.loads(json.dumps({"carteras": estado["carteras"]}))))
+        print("Día %s procesado. SPY %.2f" % (f, ind_dia["precio"]))
+    estado["operaciones"] = estado["operaciones"][-300:]
+    if len(dias_nuevos) > 1:
+        avisos.append("GitHub se saltó corridas: recuperé %d días seguidos." % len(dias_nuevos))
+    if not dias_nuevos:
         print("El día %s ya estaba procesado; solo reviso la cuenta." % fecha)
 
     hubo_error = False
@@ -417,28 +427,35 @@ def main():
     estado["ultimo_ind"] = ind          # lo usa la revisión rápida para reescribir RESULTADOS.md
     estado["ultima_cuenta"] = cuenta
     guardar_json(CARPETA / "estado.json", estado)
-    if nuevo_dia:
-        agregar_historial(estado, ind, fecha, cuenta)
+    for f, ind_dia, foto in dias_nuevos:
+        agregar_historial(foto, ind_dia, f, cuenta if f == fecha else None)
     print(escribir_resultados(estado, ind, fecha, real, cuenta, avisos))
     if hubo_error:
         sys.exit(1)  # GitHub avisa por correo/app que algo falló
 
 
+# Códigos de salida de la revisión rápida (los usa el ciclo de GitHub Actions)
+REVISO, TERMINO_HOY, ESPERANDO, OPERO = 0, 10, 11, 12
+
+
 def main_rapida():
-    """Revisión de cada 15 minutos durante el día. Solo mueve la cartera virtual rápida; nunca envía órdenes."""
+    """
+    Una revisión de la estrategia rápida. GitHub Actions la repite cada 5 minutos con la bolsa abierta.
+    Solo mueve la cartera virtual rápida; nunca envía órdenes.
+    """
     sesion = sesion_de_hoy()
     if not sesion:
         print("Hoy no hay bolsa.")
-        return
+        return TERMINO_HOY
     hoy, apertura, cierre = sesion
     momento = ahora()
     if momento < apertura + timedelta(minutes=E.MINUTOS_RANGO):
-        print("Todavía no termina la primera media hora de bolsa.")
-        return
+        print("%s · todavía no termina la primera media hora de bolsa." % momento.strftime("%H:%M"))
+        return ESPERANDO
     estado = leer_json(CARPETA / "estado.json", None)
     if not estado or not estado.get("ultimo_ind"):
         print("Falta la corrida diaria de después del cierre; espero a que corra.")
-        return
+        return TERMINO_HOY
     estado["carteras"].setdefault("rapida", E.cartera_nueva())
     cartera = estado["carteras"]["rapida"]
 
@@ -467,14 +484,17 @@ def main_rapida():
     real = leer_json(CARPETA / "config.json", {}).get("estrategia_real") or None
     escribir_resultados(estado, estado["ultimo_ind"], estado["ultima_fecha"],
                         real if real in E.ESTRATEGIAS and real != "rapida" else None,
-                        estado.get("ultima_cuenta"), [])
+                        estado.get("ultima_cuenta"), [], resumen_github=False)
     print("%s · SPY %.2f · rango %.2f-%.2f · %s%s" % (
         dia["ultima_hora"], precio, dia["bajo"], dia["alto"],
         "Dentro" if cartera["acciones"] > 0 else "Fuera", (" · " + accion) if accion else ""))
+    if momento >= cierre:
+        return TERMINO_HOY
+    return OPERO if accion else REVISO
 
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "rapida":
-        main_rapida()
+        sys.exit(main_rapida())
     else:
         main()

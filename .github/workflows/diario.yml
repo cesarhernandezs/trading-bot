@@ -4,6 +4,9 @@ on:
   schedule:
     # Lunes a viernes 22:30 UTC = 5:30 pm Nueva York en invierno (6:30 pm en verano).
     - cron: "30 22 * * 1-5"
+    # Respaldos por si GitHub se salta la primera (si ya corrió, no repite nada).
+    - cron: "40 0 * * 2-6"
+    - cron: "40 3 * * 2-6"
   workflow_dispatch: {}   # botón "Run workflow" para correrlo a mano
 
 permissions:

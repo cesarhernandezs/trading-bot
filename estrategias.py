@@ -16,7 +16,7 @@ ESTRATEGIAS = {
     "rapida": "⚡ Rápida (rompimiento de apertura)",
 }
 
-# ---- Reglas de la estrategia rápida (revisa SPY cada 15 minutos durante el día)
+# ---- Reglas de la estrategia rápida (revisa SPY cada 5 minutos durante el día)
 MINUTOS_RANGO = 30        # el "rango de apertura" son los primeros 30 minutos
 ULTIMA_ENTRADA = 30       # no compra si faltan 30 minutos o menos para el cierre
 SALIDA_ANTES_CIERRE = 15  # vende todo 15 minutos antes del cierre
@@ -88,7 +88,7 @@ def quiere_estar_dentro(clave, ind, dentro_ahora):
 
 def decidir_rapida(dentro, entro_hoy, precio, alto, bajo, minutos_para_cierre):
     """
-    Rompimiento de apertura, revisado cada 15 minutos.
+    Rompimiento de apertura, revisado cada 5 minutos.
     - Compra si SPY sube por encima del máximo de los primeros 30 minutos
       (una sola compra por día, y nunca en la última media hora).
     - Vende si SPY cae por debajo del mínimo de esos 30 minutos,
