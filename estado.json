@@ -1,6 +1,6 @@
 {
   "inicio": "2026-11-25",
-  "ultima_fecha": "2026-11-27",
+  "ultima_fecha": "2026-11-30",
   "carteras": {
     "comprar_y_mantener": {
       "efectivo": 0.0,
@@ -8,9 +8,9 @@
       "operaciones": 1
     },
     "tendencia": {
-      "efectivo": 200.0,
-      "acciones": 0.0,
-      "operaciones": 0
+      "efectivo": 0.0,
+      "acciones": 0.27288107842602194,
+      "operaciones": 1
     },
     "cruce_dorado": {
       "efectivo": 0.0,
@@ -40,14 +40,20 @@
       "estrategia": "cruce_dorado",
       "accion": "COMPRA",
       "precio": 716.7
+    },
+    {
+      "fecha": "2026-11-30",
+      "estrategia": "tendencia",
+      "accion": "COMPRA",
+      "precio": 732.92
     }
   ],
   "ultimo_ind": {
-    "precio": 728.32,
-    "sma5": 715.1800000000001,
-    "sma50": 757.2032,
-    "sma200": 730.9767999999999,
-    "rsi2": 79.0646252209588
+    "precio": 732.92,
+    "sma5": 723.802,
+    "sma50": 756.6278,
+    "sma200": 731.2616,
+    "rsi2": 85.69678958529332
   },
   "ultima_cuenta": {
     "resumen": {
