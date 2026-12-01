@@ -1,6 +1,6 @@
 {
   "inicio": "2026-11-25",
-  "ultima_fecha": "2026-11-30",
+  "ultima_fecha": "2026-12-01",
   "carteras": {
     "comprar_y_mantener": {
       "efectivo": 0.0,
@@ -49,11 +49,11 @@
     }
   ],
   "ultimo_ind": {
-    "precio": 732.92,
-    "sma5": 723.802,
-    "sma50": 756.6278,
-    "sma200": 731.2616,
-    "rsi2": 85.69678958529332
+    "precio": 739.05,
+    "sma5": 727.154,
+    "sma50": 755.9388,
+    "sma200": 731.5747,
+    "rsi2": 92.24472495602845
   },
   "ultima_cuenta": {
     "resumen": {

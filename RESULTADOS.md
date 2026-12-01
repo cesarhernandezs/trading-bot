@@ -1,14 +1,14 @@
 # 📈 Bot de práctica · SPY
 
-**Cierre del 2026-11-30** · SPY $732.92
+**Cierre del 2026-12-01** · SPY $739.05
 
 _Solo práctica (paper trading). Cada estrategia empezó con $200 virtuales el 2026-11-25; la rápida, el 2026-11-27._
 
 | Estrategia | Ahora | Valor | Ganancia |
 |---|---|---:|---:|
-| Comprar y mantener | Dentro | $204.53 | +2.26% |
-| Tendencia (precio > SMA200) | Dentro | $200.00 | +0.00% |
-| Cruce dorado (SMA50 > SMA200) | Dentro | $204.53 | +2.26% |
+| Comprar y mantener | Dentro | $206.24 | +3.12% |
+| Tendencia (precio > SMA200) | Dentro | $201.67 | +0.84% |
+| Cruce dorado (SMA50 > SMA200) | Dentro | $206.24 | +3.12% |
 | Comprar caídas (RSI-2) | Fuera | $200.00 | +0.00% |
 | ⚡ Rápida (rompimiento de apertura) | Fuera | $200.00 | +0.00% |
 
@@ -31,7 +31,7 @@ Ninguna estrategia envía órdenes todavía (se elige en `config.json`).
 
 | SMA5 | SMA50 | SMA200 | RSI-2 |
 |---:|---:|---:|---:|
-| 723.80 | 756.63 | 731.26 | 85.7 |
+| 727.15 | 755.94 | 731.57 | 92.2 |
 
 ## Últimas operaciones virtuales
 
@@ -41,4 +41,4 @@ Ninguna estrategia envía órdenes todavía (se elige en `config.json`).
 | 2026-11-25 | Cruce dorado (SMA50 > SMA200) | COMPRA | $716.70 |
 | 2026-11-25 | Comprar y mantener | COMPRA | $716.70 |
 
-_Actualizado: 2026-12-01 06:05 (hora de Nueva York)._
+_Actualizado: 2026-12-01 16:56 (hora de Nueva York)._
