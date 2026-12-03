@@ -23,9 +23,9 @@
       "operaciones": 0
     },
     "rapida": {
-      "efectivo": 200.0,
-      "acciones": 0.0,
-      "operaciones": 0
+      "efectivo": 0.0,
+      "acciones": 0.2713483298510298,
+      "operaciones": 1
     }
   },
   "operaciones": [
@@ -46,6 +46,12 @@
       "estrategia": "tendencia",
       "accion": "COMPRA",
       "precio": 732.92
+    },
+    {
+      "fecha": "2026-12-03 10:58",
+      "estrategia": "rapida",
+      "accion": "COMPRA",
+      "precio": 737.06
     }
   ],
   "ultimo_ind": {
@@ -67,11 +73,11 @@
   },
   "inicio_rapida": "2026-11-27",
   "rapida_dia": {
-    "fecha": "2026-12-02",
-    "alto": 741.24,
-    "bajo": 736.77,
-    "entro": false,
-    "ultimo_precio": 739.1,
-    "ultima_hora": "12:24"
+    "fecha": "2026-12-03",
+    "alto": 736.32,
+    "bajo": 733.0,
+    "entro": true,
+    "ultimo_precio": 737.06,
+    "ultima_hora": "10:58"
   }
 }
