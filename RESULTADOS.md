@@ -10,7 +10,7 @@ _Solo práctica (paper trading). Cada estrategia empezó con $200 virtuales el 2
 | Tendencia (precio > SMA200) | Dentro | $201.62 | +0.81% |
 | Cruce dorado (SMA50 > SMA200) | Dentro | $206.18 | +3.09% |
 | Comprar caídas (RSI-2) | Fuera | $200.00 | +0.00% |
-| ⚡ Rápida (rompimiento de apertura) | Dentro | $200.16 | +0.08% |
+| ⚡ Rápida (rompimiento de apertura) | Dentro | $200.36 | +0.18% |
 
 Ninguna estrategia envía órdenes todavía (se elige en `config.json`).
 
@@ -18,7 +18,7 @@ Ninguna estrategia envía órdenes todavía (se elige en `config.json`).
 
 - Día: 2026-12-03 · rango de los primeros 30 min: **$733.00 a $736.32**
 - Regla: compra si SPY pasa de $736.32; vende si baja de $733.00 o 15 min antes del cierre.
-- Última revisión: 11:18 (Nueva York) · SPY $737.65 · **Dentro**
+- Última revisión: 11:33 (Nueva York) · SPY $738.38 · **Dentro**
 
 ## Cuenta de práctica Alpaca (Bot 200)
 
@@ -42,4 +42,4 @@ Ninguna estrategia envía órdenes todavía (se elige en `config.json`).
 | 2026-11-25 | Cruce dorado (SMA50 > SMA200) | COMPRA | $716.70 |
 | 2026-11-25 | Comprar y mantener | COMPRA | $716.70 |
 
-_Actualizado: 2026-12-03 11:18 (hora de Nueva York)._
+_Actualizado: 2026-12-03 11:33 (hora de Nueva York)._
