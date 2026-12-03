@@ -18,7 +18,7 @@ Ninguna estrategia envía órdenes todavía (se elige en `config.json`).
 
 - Día: 2026-12-03 · rango de los primeros 30 min: **$733.00 a $736.32**
 - Regla: compra si SPY pasa de $736.32; vende si baja de $733.00 o 15 min antes del cierre.
-- Última revisión: 15:49 (Nueva York) · SPY $738.34 · **Fuera**
+- Última revisión: 15:54 (Nueva York) · SPY $738.37 · **Fuera**
 
 ## Cuenta de práctica Alpaca (Bot 200)
 
@@ -43,4 +43,4 @@ Ninguna estrategia envía órdenes todavía (se elige en `config.json`).
 | 2026-11-25 | Cruce dorado (SMA50 > SMA200) | COMPRA | $716.70 |
 | 2026-11-25 | Comprar y mantener | COMPRA | $716.70 |
 
-_Actualizado: 2026-12-03 15:49 (hora de Nueva York)._
+_Actualizado: 2026-12-03 15:54 (hora de Nueva York)._
