@@ -23,9 +23,9 @@
       "operaciones": 0
     },
     "rapida": {
-      "efectivo": 0.0,
-      "acciones": 0.2713483298510298,
-      "operaciones": 1
+      "efectivo": 200.34732586220935,
+      "acciones": 0.0,
+      "operaciones": 2
     }
   },
   "operaciones": [
@@ -52,6 +52,12 @@
       "estrategia": "rapida",
       "accion": "COMPRA",
       "precio": 737.06
+    },
+    {
+      "fecha": "2026-12-03 15:49",
+      "estrategia": "rapida",
+      "accion": "VENTA",
+      "precio": 738.34
     }
   ],
   "ultimo_ind": {
@@ -77,7 +83,7 @@
     "alto": 736.32,
     "bajo": 733.0,
     "entro": true,
-    "ultimo_precio": 738.7,
-    "ultima_hora": "15:34"
+    "ultimo_precio": 738.34,
+    "ultima_hora": "15:49"
   }
 }
