@@ -79,11 +79,11 @@
   },
   "inicio_rapida": "2026-11-27",
   "rapida_dia": {
-    "fecha": "2026-12-03",
-    "alto": 736.32,
-    "bajo": 733.0,
-    "entro": true,
-    "ultimo_precio": 739.03,
-    "ultima_hora": "16:04"
+    "fecha": "2026-12-04",
+    "alto": 736.15,
+    "bajo": 730.55,
+    "entro": false,
+    "ultimo_precio": 728.16,
+    "ultima_hora": "16:27"
   }
 }
