@@ -44,4 +44,4 @@ Ninguna estrategia envía órdenes todavía (se elige en `config.json`).
 | 2026-11-25 | Cruce dorado (SMA50 > SMA200) | COMPRA | $716.70 |
 | 2026-11-25 | Comprar y mantener | COMPRA | $716.70 |
 
-_Actualizado: 2026-12-04 22:43 (hora de Nueva York)._
+_Actualizado: 2026-12-05 03:24 (hora de Nueva York)._
